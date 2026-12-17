@@ -1,0 +1,39 @@
+<!doctype html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="referrer" content="no-referrer">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>SWARM QR CLASSROOM</title>
+<style>
+:root { color-scheme: light; font-family: system-ui, sans-serif; color: #28163c; background: #f7f5fa; }
+main { max-width: 36rem; margin: 12vh auto; padding: 1.5rem; }
+h1 { font-size: 1.4rem; } #status { line-height: 1.6; } a { color: #512e85; overflow-wrap: anywhere; }
+</style>
+</head>
+<body><main><h1>SWARM QR CLASSROOM</h1><p id="status" role="status">Karte wird geprüft …</p><p><a id="fallback" hidden rel="noreferrer">Ziel öffnen</a></p><noscript>Bitte JavaScript aktivieren, um das Kartenziel abzurufen.</noscript></main>
+<script>
+(async () => {
+  const status = document.getElementById('status');
+  const fallback = document.getElementById('fallback');
+  const card = new URLSearchParams(location.search).get('card');
+  if (!card || !/^(0[1-9]|10)$/.test(card)) {
+    status.textContent = 'Ungültige oder fehlende Kartennummer.'; return;
+  }
+  try {
+    const response = await fetch('./targets.json', {cache: 'no-store'});
+    if (!response.ok) throw new Error('HTTP ' + response.status);
+    const targets = await response.json();
+    const raw = Object.prototype.hasOwnProperty.call(targets, card) ? targets[card] : null;
+    if (raw === null || raw === '') { status.textContent = 'Karte ' + card + ' ist noch nicht belegt.'; return; }
+    if (typeof raw !== 'string') throw new Error('Ungültiger Zieltyp');
+    const target = new URL(raw);
+    if (target.protocol !== 'https:' || target.username || target.password) throw new Error('Ungültiges Ziel');
+    status.textContent = 'Karte ' + card + ' wird weitergeleitet …';
+    fallback.href = target.href; fallback.hidden = false;
+    location.replace(target.href);
+  } catch (error) {
+    status.textContent = 'Karte ' + card + ': Das Ziel konnte nicht geladen werden. Bitte später erneut scannen oder die Lehrkraft fragen.';
+  }
+})();
+</script></body></html>
